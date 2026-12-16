@@ -22,24 +22,38 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Install Android SDK packages
+      - name: Check project archive
         run: |
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses
-          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          test -f NexusAI_Android_v1.zip
+          unzip -l NexusAI_Android_v1.zip | head -40
 
       - name: Extract project
-        run: unzip -q NexusAI_Android_v1.zip -d .
+        run: |
+          unzip -q NexusAI_Android_v1.zip -d .
+          test -d NexusAI_Android
+          test -f NexusAI_Android/app/build.gradle
 
       - name: Build APK
-        run: gradle -p NexusAI_Android assembleDebug
+        run: |
+          gradle -p NexusAI_Android assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NexusAI-APK
           path: NexusAI_Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
